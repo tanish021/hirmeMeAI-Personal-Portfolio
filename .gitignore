@@ -14,9 +14,6 @@ __pycache__/
 .vscode/
 .idea/
 
-# Personal resume
-RESUME.pdf
-
 # OS
 .DS_Store
 Thumbs.db

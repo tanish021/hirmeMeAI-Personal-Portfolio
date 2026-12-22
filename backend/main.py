@@ -1,9 +1,12 @@
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from groq import Groq
 from pydantic import BaseModel
 from pypdf import PdfReader
@@ -85,11 +88,20 @@ say
                 "content":question
             }
 
-        ]
+        ],
+
+        stream=True
 
     )
 
-    return response.choices[0].message.content
+    # hand over each small piece of text as soon as Groq sends it
+    def pieces():
+        for chunk in response:
+            if chunk.choices and chunk.choices[0].delta.content:
+                yield chunk.choices[0].delta.content
+
+    return pieces()
+
 def parse_resume(resume_text):
     system_prompt = f"""
     You are an expert resume parser.
@@ -164,23 +176,22 @@ def read_pdf(file_path: Path):
 
 @app.get("/")
 def home():
-    # resume_text=read_pdf(Path("my_resume.pdf"))
-    # resume=parse_resume(resume_text)
-    return {
-        "message" : "Ye home page hai"
-    }
+    # serves the chat page
+    return FileResponse(Path(__file__).parent.parent / "frontend" / "index.html")
 # chatgpt.cpom
 #chatgot.com/aceeddferre5e
 
 
+# read and parse the resume only once, then reuse it
+@lru_cache(maxsize=1)
+def get_resume():
+    return parse_resume(read_pdf(Path(__file__).parent.parent / "RESUME.pdf"))
+
+
 @app.post("/chat")
 def chat(request: ChatRequest):
-    resume_text=read_pdf(Path("RESUME.pdf"))
-    resume=parse_resume(resume_text)
-    answer=ask_candidate(request.question, resume)
-    return {
-        "answer": answer
-    }
+    answer=ask_candidate(request.question, get_resume())
+    return StreamingResponse(answer, media_type="text/plain; charset=utf-8")
 
 
 
