@@ -1,0 +1,22 @@
+# API secrets
+.env
+.env.*
+
+!.env.example
+
+# Python environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# Personal resume
+RESUME.pdf
+
+# OS
+.DS_Store
+Thumbs.db
